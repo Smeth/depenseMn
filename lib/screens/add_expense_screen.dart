@@ -11,8 +11,13 @@ import 'package:intl/intl.dart';
 
 class AddExpenseScreen extends StatefulWidget {
   final Expense? expense;
+  final String currencySymbol;
 
-  const AddExpenseScreen({super.key, this.expense});
+  const AddExpenseScreen({
+    super.key,
+    this.expense,
+    this.currencySymbol = '€',
+  });
 
   @override
   State<AddExpenseScreen> createState() => _AddExpenseScreenState();
@@ -182,10 +187,13 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
             children: [
               TextFormField(
                 controller: _amountController,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Montant',
                   hintText: '0.00',
-                  prefixIcon: Icon(Icons.euro),
+                  prefixText: '${widget.currencySymbol} ',
+                  prefixIcon: widget.currencySymbol == '€'
+                      ? const Icon(Icons.euro)
+                      : null,
                 ),
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 inputFormatters: [

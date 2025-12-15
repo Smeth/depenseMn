@@ -6,7 +6,12 @@ import '../theme/app_theme.dart';
 import '../services/database_service.dart';
 
 class StatisticsScreen extends StatefulWidget {
-  const StatisticsScreen({super.key});
+  final String currencySymbol;
+
+  const StatisticsScreen({
+    super.key,
+    this.currencySymbol = '€',
+  });
 
   @override
   State<StatisticsScreen> createState() => _StatisticsScreenState();
@@ -171,6 +176,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
               ),
             ),
             const SizedBox(height: 20),
+            _buildCategoryChart(sortedCategories),
+            const SizedBox(height: 16),
             ...sortedCategories.map((entry) {
               final percentage = (entry.value / total * 100);
               return Padding(
@@ -190,7 +197,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                           ),
                         ),
                         Text(
-                          '${entry.value.toStringAsFixed(2)} € (${percentage.toStringAsFixed(1)}%)',
+                          '${entry.value.toStringAsFixed(2)} ${widget.currencySymbol} (${percentage.toStringAsFixed(1)}%)',
                           style: const TextStyle(
                             fontSize: 14,
                             color: AppTheme.textSecondary,
@@ -214,6 +221,53 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildCategoryChart(List<MapEntry<String, double>> data) {
+    if (data.isEmpty) return const SizedBox.shrink();
+    final maxValue = data.first.value;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: data.map((entry) {
+        final widthFactor = maxValue == 0 ? 0.0 : (entry.value / maxValue).clamp(0, 1).toDouble();
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Stack(
+                  alignment: Alignment.centerLeft,
+                  children: [
+                    Container(
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                    FractionallySizedBox(
+                      widthFactor: widthFactor,
+                      child: Container(
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: AppTheme.primaryColor,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '${entry.value.toStringAsFixed(0)} ${widget.currencySymbol}',
+                style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
     );
   }
 
@@ -264,7 +318,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                       ),
                     ),
                     Text(
-                      '${expense.amount.toStringAsFixed(2)} €',
+                      '${expense.amount.toStringAsFixed(2)} ${widget.currencySymbol}',
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,

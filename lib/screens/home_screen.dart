@@ -11,7 +11,12 @@ import 'add_expense_screen.dart';
 import 'package:intl/intl.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  final String currencySymbol;
+
+  const HomeScreen({
+    super.key,
+    this.currencySymbol = '€',
+  });
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -114,24 +119,20 @@ class _HomeScreenState extends State<HomeScreen> {
 
       // Construire la liste des dépenses avec relations (sans appels DB)
       final expensesWithRelations = <ExpenseWithRelations>[];
-      expensesWithRelations.length = expenses.length;
-      int validIndex = 0;
-      
       for (var expense in expenses) {
         final category = categoryMap[expense.categoryId];
         final account = accountMap[expense.accountId];
 
         if (category != null && account != null) {
-          expensesWithRelations[validIndex++] = ExpenseWithRelations(
-            expense: expense,
-            category: category,
-            account: account,
+          expensesWithRelations.add(
+            ExpenseWithRelations(
+              expense: expense,
+              category: category,
+              account: account,
+            ),
           );
         }
       }
-      
-      // Réduire la taille si nécessaire
-      expensesWithRelations.length = validIndex;
 
       if (!mounted) return;
       
@@ -467,7 +468,10 @@ class _HomeScreenState extends State<HomeScreen> {
             )
           : Column(
               children: [
-                ExpenseSummary(expenses: _filteredExpenses),
+                ExpenseSummary(
+                  expenses: _filteredExpenses,
+                  currencySymbol: widget.currencySymbol,
+                ),
                 if (hasActiveFilters || _searchController.text.isNotEmpty)
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -498,8 +502,21 @@ class _HomeScreenState extends State<HomeScreen> {
                             itemBuilder: (context, index) {
                               return ExpenseCard(
                                 expenseWithRelations: _filteredExpenses[index],
+                                currencySymbol: widget.currencySymbol,
                                 onTap: () {
-                                  // TODO: Navigation vers l'écran d'édition
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => AddExpenseScreen(
+                                        expense: _filteredExpenses[index].expense,
+                                        currencySymbol: widget.currencySymbol,
+                                      ),
+                                    ),
+                                  ).then((value) {
+                                    if (value != null) {
+                                      _loadExpenses();
+                                    }
+                                  });
                                 },
                                 onDelete: () => _deleteExpense(index),
                               );
@@ -513,7 +530,11 @@ class _HomeScreenState extends State<HomeScreen> {
         onPressed: () async {
           final result = await Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => const AddExpenseScreen()),
+            MaterialPageRoute(
+              builder: (context) => AddExpenseScreen(
+                currencySymbol: widget.currencySymbol,
+              ),
+            ),
           );
           if (result != null) {
             await _loadExpenses();

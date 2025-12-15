@@ -4,8 +4,13 @@ import '../theme/app_theme.dart';
 
 class ExpenseSummary extends StatelessWidget {
   final List<ExpenseWithRelations> expenses;
+  final String currencySymbol;
 
-  const ExpenseSummary({super.key, required this.expenses});
+  const ExpenseSummary({
+    super.key,
+    required this.expenses,
+    this.currencySymbol = '€',
+  });
 
   double get totalAmount {
     return expenses.fold(0, (sum, expense) => sum + expense.amount);
@@ -44,7 +49,7 @@ class ExpenseSummary extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            '${totalAmount.toStringAsFixed(2)} €',
+            '${totalAmount.toStringAsFixed(2)} $currencySymbol',
             style: const TextStyle(
               color: Colors.white,
               fontSize: 32,
@@ -64,8 +69,8 @@ class ExpenseSummary extends StatelessWidget {
                 icon: Icons.trending_up,
                 label: 'Moyenne',
                 value: expenses.isEmpty
-                    ? '0.00 €'
-                    : '${(totalAmount / expenses.length).toStringAsFixed(2)} €',
+                    ? '0.00 $currencySymbol'
+                    : '${(totalAmount / expenses.length).toStringAsFixed(2)} $currencySymbol',
               ),
             ],
           ),

@@ -7,12 +7,14 @@ class ExpenseCard extends StatelessWidget {
   final ExpenseWithRelations expenseWithRelations;
   final VoidCallback? onTap;
   final VoidCallback? onDelete;
+  final String currencySymbol;
 
   const ExpenseCard({
     super.key,
     required this.expenseWithRelations,
     this.onTap,
     this.onDelete,
+    this.currencySymbol = '€',
   });
 
   @override
@@ -25,6 +27,8 @@ class ExpenseCard extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
                 width: 56,
@@ -56,11 +60,14 @@ class ExpenseCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        Text(
-                          expenseWithRelations.accountName,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppTheme.textSecondary,
+                        Flexible(
+                          child: Text(
+                            expenseWithRelations.accountName,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppTheme.textSecondary,
+                            ),
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -71,11 +78,14 @@ class ExpenseCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          DateFormat('dd MMM yyyy', 'fr').format(expenseWithRelations.date),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppTheme.textSecondary,
+                        Flexible(
+                          child: Text(
+                            DateFormat('dd MMM yyyy', 'fr').format(expenseWithRelations.date),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppTheme.textSecondary,
+                            ),
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
@@ -97,24 +107,30 @@ class ExpenseCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    '${expenseWithRelations.amount.toStringAsFixed(2)} €',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.expenseColor,
+              const SizedBox(width: 12),
+              IntrinsicWidth(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '${expenseWithRelations.amount.toStringAsFixed(2)} $currencySymbol',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.expenseColor,
+                        ),
+                      ),
                     ),
-                  ),
-                  if (onDelete != null)
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline, size: 20),
-                      color: AppTheme.textSecondary,
-                      onPressed: onDelete,
-                    ),
-                ],
+                    if (onDelete != null)
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline, size: 20),
+                        color: AppTheme.textSecondary,
+                        onPressed: onDelete,
+                      ),
+                  ],
+                ),
               ),
             ],
           ),

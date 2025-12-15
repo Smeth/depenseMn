@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'theme/app_theme.dart';
 import 'screens/home_screen.dart';
 import 'screens/statistics_screen.dart';
+import 'screens/settings_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,10 +29,74 @@ class MainApp extends StatefulWidget {
 
 class _MainAppState extends State<MainApp> {
   int _currentIndex = 0;
+  ThemeMode _themeMode = ThemeMode.system;
+  String _currencySymbol = '€';
 
   @override
   void initState() {
     super.initState();
+    // Charger les paramètres sans bloquer l'affichage
+    Future.microtask(_loadSettings);
+  }
+
+  Future<void> _loadSettings() async {
+    try {
+      final prefs = await SharedPreferences.getInstance().timeout(
+        const Duration(seconds: 2),
+      );
+      final savedCurrency = prefs.getString('currency_symbol');
+      final savedTheme = prefs.getString('theme_mode');
+
+      if (!mounted) return;
+      setState(() {
+        _currencySymbol = savedCurrency ?? '€';
+        _themeMode = _stringToThemeMode(savedTheme);
+      });
+    } catch (_) {
+      // En cas d'erreur on garde les valeurs par défaut
+    }
+  }
+
+  ThemeMode _stringToThemeMode(String? value) {
+    switch (value) {
+      case 'light':
+        return ThemeMode.light;
+      case 'dark':
+        return ThemeMode.dark;
+      default:
+        return ThemeMode.system;
+    }
+  }
+
+  String _themeModeToString(ThemeMode mode) {
+    switch (mode) {
+      case ThemeMode.light:
+        return 'light';
+      case ThemeMode.dark:
+        return 'dark';
+      case ThemeMode.system:
+        return 'system';
+    }
+  }
+
+  Future<void> _updateThemeMode(ThemeMode mode) async {
+    setState(() => _themeMode = mode);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('theme_mode', _themeModeToString(mode));
+    } catch (_) {
+      // Ignorer les erreurs de persistance
+    }
+  }
+
+  Future<void> _updateCurrency(String symbol) async {
+    setState(() => _currencySymbol = symbol);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('currency_symbol', symbol);
+    } catch (_) {
+      // Ignorer les erreurs de persistance
+    }
   }
 
   @override
@@ -38,16 +104,24 @@ class _MainAppState extends State<MainApp> {
     return MaterialApp(
       title: 'Gestion de Dépenses',
       theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: _themeMode,
       debugShowCheckedModeBanner: false,
       home: Scaffold(
         body: IndexedStack(
           index: _currentIndex,
           children: [
-            const HomeScreen(),
+            HomeScreen(currencySymbol: _currencySymbol),
             // StatisticsScreen sera créé seulement quand on navigue vers lui
             _currentIndex == 1
-                ? const StatisticsScreen()
+                ? StatisticsScreen(currencySymbol: _currencySymbol)
                 : const SizedBox.shrink(),
+            SettingsScreen(
+              currencySymbol: _currencySymbol,
+              themeMode: _themeMode,
+              onCurrencyChanged: _updateCurrency,
+              onThemeChanged: _updateThemeMode,
+            ),
           ],
         ),
         bottomNavigationBar: NavigationBar(
@@ -67,6 +141,11 @@ class _MainAppState extends State<MainApp> {
               icon: Icon(Icons.bar_chart_outlined),
               selectedIcon: Icon(Icons.bar_chart),
               label: 'Statistiques',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.settings_outlined),
+              selectedIcon: Icon(Icons.settings),
+              label: 'Paramètres',
             ),
           ],
         ),
