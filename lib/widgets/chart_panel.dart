@@ -71,6 +71,8 @@ class ChartPanel extends StatelessWidget {
               centerSpaceRadius: 50,
               pieTouchData: PieTouchData(
                 touchCallback: (event, response) {
+                  // Only act on tap-up to avoid multiple callbacks (down/move/up)
+                  if (event is! FlTapUpEvent) return;
                   if (response == null || response.touchedSection == null)
                     return;
                   final index = response.touchedSection!.touchedSectionIndex;

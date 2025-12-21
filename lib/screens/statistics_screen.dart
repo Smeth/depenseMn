@@ -12,8 +12,13 @@ import '../widgets/category_panel.dart';
 
 class StatisticsScreen extends StatefulWidget {
   final String currencySymbol;
+  final List<ExpenseWithRelations>? initialExpenses;
 
-  const StatisticsScreen({super.key, this.currencySymbol = '€'});
+  const StatisticsScreen({
+    super.key,
+    this.currencySymbol = '€',
+    this.initialExpenses,
+  });
 
   @override
   State<StatisticsScreen> createState() => _StatisticsScreenState();
@@ -32,10 +37,17 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   @override
   void initState() {
     super.initState();
-    // Différer le chargement après le premier frame pour éviter de bloquer l'UI
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _loadExpenses();
-    });
+    // If initial expenses are provided (test mode), use them and skip DB load
+    if (widget.initialExpenses != null) {
+      _expenses = widget.initialExpenses!;
+      _applyTimeFilter();
+      _isLoading = false;
+    } else {
+      // Différer le chargement après le premier frame pour éviter de bloquer l'UI
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _loadExpenses();
+      });
+    }
   }
 
   Future<void> _loadExpenses() async {
@@ -186,8 +198,13 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     return map;
   }
 
+  // Prevent opening multiple stacked bottom sheets
+  bool _isCategorySheetOpen = false;
+
   void _showCategoryDetails(String categoryName) {
+    if (_isCategorySheetOpen) return;
     final items = expensesGroupedByCategory[categoryName] ?? [];
+    _isCategorySheetOpen = true;
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -242,7 +259,14 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
           ),
         ),
       ),
-    );
+    ).whenComplete(() {
+      // clear the guard when the sheet is dismissed
+      if (mounted) {
+        setState(() => _isCategorySheetOpen = false);
+      } else {
+        _isCategorySheetOpen = false;
+      }
+    });
   }
 
   Future<void> _exportCsv() async {
