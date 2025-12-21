@@ -31,6 +31,7 @@ class _MainAppState extends State<MainApp> {
   int _currentIndex = 0;
   ThemeMode _themeMode = ThemeMode.system;
   String _currencySymbol = '€';
+  bool _hasExceededBudget = false;
 
   @override
   void initState() {
@@ -111,7 +112,14 @@ class _MainAppState extends State<MainApp> {
         body: IndexedStack(
           index: _currentIndex,
           children: [
-            HomeScreen(currencySymbol: _currencySymbol),
+            HomeScreen(
+              currencySymbol: _currencySymbol,
+              onBudgetExceededChanged: (exceeded) {
+                if (mounted && _hasExceededBudget != exceeded) {
+                  setState(() => _hasExceededBudget = exceeded);
+                }
+              },
+            ),
             // StatisticsScreen sera créé seulement quand on navigue vers lui
             _currentIndex == 1
                 ? StatisticsScreen(currencySymbol: _currencySymbol)
@@ -131,18 +139,36 @@ class _MainAppState extends State<MainApp> {
               _currentIndex = index;
             });
           },
-          destinations: const [
+          destinations: [
             NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home),
+              icon: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  const Icon(Icons.home_outlined),
+                  if (_hasExceededBudget)
+                    Positioned(
+                      right: -2,
+                      top: -2,
+                      child: Container(
+                        width: 10,
+                        height: 10,
+                        decoration: const BoxDecoration(
+                          color: Colors.red,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              selectedIcon: const Icon(Icons.home),
               label: 'Accueil',
             ),
-            NavigationDestination(
+            const NavigationDestination(
               icon: Icon(Icons.bar_chart_outlined),
               selectedIcon: Icon(Icons.bar_chart),
               label: 'Statistiques',
             ),
-            NavigationDestination(
+            const NavigationDestination(
               icon: Icon(Icons.settings_outlined),
               selectedIcon: Icon(Icons.settings),
               label: 'Paramètres',

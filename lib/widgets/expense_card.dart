@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/expense_with_relations.dart';
 import '../theme/app_theme.dart';
+import '../utils/currency_utils.dart';
 
 class ExpenseCard extends StatelessWidget {
   final ExpenseWithRelations expenseWithRelations;
   final VoidCallback? onTap;
   final VoidCallback? onDelete;
   final String currencySymbol;
+  final bool compact;
 
   const ExpenseCard({
     super.key,
@@ -15,6 +17,7 @@ class ExpenseCard extends StatelessWidget {
     this.onTap,
     this.onDelete,
     this.currencySymbol = '€',
+    this.compact = false,
   });
 
   @override
@@ -25,14 +28,14 @@ class ExpenseCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(compact ? 12 : 16),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
-                width: 56,
-                height: 56,
+                width: compact ? 40 : 56,
+                height: compact ? 40 : 56,
                 decoration: BoxDecoration(
                   color: AppTheme.primaryColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
@@ -40,7 +43,7 @@ class ExpenseCard extends StatelessWidget {
                 child: Center(
                   child: Text(
                     expenseWithRelations.categoryIcon,
-                    style: const TextStyle(fontSize: 24),
+                    style: TextStyle(fontSize: compact ? 18 : 24),
                   ),
                 ),
               ),
@@ -51,8 +54,8 @@ class ExpenseCard extends StatelessWidget {
                   children: [
                     Text(
                       expenseWithRelations.categoryName,
-                      style: const TextStyle(
-                        fontSize: 16,
+                      style: TextStyle(
+                        fontSize: compact ? 14 : 16,
                         fontWeight: FontWeight.w600,
                         color: AppTheme.textPrimary,
                       ),
@@ -114,14 +117,14 @@ class ExpenseCard extends StatelessWidget {
                   children: [
                     FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text(
-                        '${expenseWithRelations.amount.toStringAsFixed(2)} $currencySymbol',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.expenseColor,
-                        ),
-                      ),
+                      child:                   Text(
+                    '${expenseWithRelations.amount.toStringAsFixed(2)} ${CurrencyUtils.getDisplaySymbol(expenseWithRelations.currencyCode)}',
+                    style: TextStyle(
+                      fontSize: compact ? 14 : 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.expenseColor,
+                    ),
+                  ),
                     ),
                     if (onDelete != null)
                       IconButton(

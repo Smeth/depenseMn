@@ -22,4 +22,5 @@ class ExpenseWithRelations {
   String get categoryIcon => category.icon;
   String get accountName => account.name;
   String get accountIcon => account.icon;
+  String get currencyCode => expense.currencyCode;
 }

@@ -5,6 +5,7 @@ class Budget {
   final int? categoryId; // nullable - null = budget global
   final DateTime startDate;
   final DateTime endDate;
+  final String currencyCode;
 
   Budget({
     this.id,
@@ -13,6 +14,7 @@ class Budget {
     this.categoryId,
     required this.startDate,
     required this.endDate,
+    required this.currencyCode,
   });
 
   Budget copyWith({
@@ -22,6 +24,7 @@ class Budget {
     int? categoryId,
     DateTime? startDate,
     DateTime? endDate,
+    String? currencyCode,
   }) {
     return Budget(
       id: id ?? this.id,
@@ -30,6 +33,7 @@ class Budget {
       categoryId: categoryId ?? this.categoryId,
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
+      currencyCode: currencyCode ?? this.currencyCode,
     );
   }
 
@@ -41,17 +45,19 @@ class Budget {
       'category_id': categoryId,
       'start_date': startDate.toIso8601String(),
       'end_date': endDate.toIso8601String(),
+      'currency_code': currencyCode,
     };
   }
 
   factory Budget.fromMap(Map<String, dynamic> map) {
     return Budget(
       id: map['id'] as int?,
-      amount: map['amount'] as double,
+      amount: (map['amount'] as num).toDouble(),
       period: map['period'] as String,
       categoryId: map['category_id'] as int?,
       startDate: DateTime.parse(map['start_date'] as String),
       endDate: DateTime.parse(map['end_date'] as String),
+      currencyCode: (map['currency_code'] as String?) ?? 'XOF',
     );
   }
 

@@ -21,6 +21,19 @@ class DatabaseService {
     return _database!;
   }
 
+  Future<void> _upgradeDB(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      // Ajouter la devise aux dépenses
+      await db.execute(
+        "ALTER TABLE expenses ADD COLUMN currency_code TEXT NOT NULL DEFAULT 'XOF'",
+      );
+      // Ajouter la devise aux budgets
+      await db.execute(
+        "ALTER TABLE budgets ADD COLUMN currency_code TEXT NOT NULL DEFAULT 'XOF'",
+      );
+    }
+  }
+
   Future<Database> _initDB(String filePath) async {
     try {
       final dbPath = await getDatabasesPath();
@@ -29,8 +42,9 @@ class DatabaseService {
       // Utiliser singleInstance pour éviter les conflits
       final db = await openDatabase(
         path,
-        version: 1,
+        version: 2,
         onCreate: _createDB,
+        onUpgrade: _upgradeDB,
         singleInstance: true,
       );
       
@@ -74,6 +88,7 @@ class DatabaseService {
         description TEXT,
         date TEXT NOT NULL,
         created_at TEXT NOT NULL,
+        currency_code TEXT NOT NULL DEFAULT 'XOF',
         FOREIGN KEY (category_id) REFERENCES categories(id),
         FOREIGN KEY (account_id) REFERENCES accounts(id)
       )
@@ -87,6 +102,7 @@ class DatabaseService {
         category_id INTEGER,
         start_date TEXT NOT NULL,
         end_date TEXT NOT NULL,
+        currency_code TEXT NOT NULL DEFAULT 'XOF',
         FOREIGN KEY (category_id) REFERENCES categories(id)
       )
     ''');
@@ -307,6 +323,55 @@ class DatabaseService {
   Future<int> deleteBudget(int id) async {
     final db = await database;
     return await db.delete('budgets', where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<void> resetAllData() async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete('expenses');
+      await txn.delete('budgets');
+      await txn.delete('categories');
+      await txn.delete('accounts');
+    });
+    await ensureDefaultData();
+  }
+
+  Future<double> getExpensesTotal({
+    DateTime? startDate,
+    DateTime? endDate,
+    int? categoryId,
+    String? currencyCode,
+  }) async {
+    final db = await database;
+    final where = <String>[];
+    final args = <Object?>[];
+
+    if (startDate != null) {
+      where.add('date >= ?');
+      args.add(startDate.toIso8601String());
+    }
+    if (endDate != null) {
+      where.add('date <= ?');
+      args.add(endDate.toIso8601String());
+    }
+    if (categoryId != null) {
+      where.add('category_id = ?');
+      args.add(categoryId);
+    }
+    if (currencyCode != null) {
+      where.add('currency_code = ?');
+      args.add(currencyCode);
+    }
+
+    final result = await db.rawQuery(
+      'SELECT SUM(amount) as total FROM expenses'
+      '${where.isNotEmpty ? ' WHERE ${where.join(' AND ')}' : ''}',
+      args,
+    );
+    final value = result.first['total'];
+    if (value == null) return 0.0;
+    if (value is int) return value.toDouble();
+    return value as double;
   }
 
   // Méthodes utilitaires

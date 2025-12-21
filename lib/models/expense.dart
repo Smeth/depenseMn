@@ -6,6 +6,7 @@ class Expense {
   final String? description;
   final DateTime date;
   final DateTime createdAt;
+  final String currencyCode;
 
   Expense({
     this.id,
@@ -15,6 +16,7 @@ class Expense {
     this.description,
     required this.date,
     required this.createdAt,
+    required this.currencyCode,
   });
 
   Expense copyWith({
@@ -25,6 +27,7 @@ class Expense {
     String? description,
     DateTime? date,
     DateTime? createdAt,
+    String? currencyCode,
   }) {
     return Expense(
       id: id ?? this.id,
@@ -34,6 +37,7 @@ class Expense {
       description: description ?? this.description,
       date: date ?? this.date,
       createdAt: createdAt ?? this.createdAt,
+      currencyCode: currencyCode ?? this.currencyCode,
     );
   }
 
@@ -46,18 +50,20 @@ class Expense {
       'description': description,
       'date': date.toIso8601String(),
       'created_at': createdAt.toIso8601String(),
+      'currency_code': currencyCode,
     };
   }
 
   factory Expense.fromMap(Map<String, dynamic> map) {
     return Expense(
       id: map['id'] as int?,
-      amount: map['amount'] as double,
+      amount: (map['amount'] as num).toDouble(),
       categoryId: map['category_id'] as int,
       accountId: map['account_id'] as int,
       description: map['description'] as String?,
       date: DateTime.parse(map['date'] as String),
       createdAt: DateTime.parse(map['created_at'] as String),
+      currencyCode: (map['currency_code'] as String?) ?? 'XOF',
     );
   }
 }

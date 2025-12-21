@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/expense_with_relations.dart';
 import '../theme/app_theme.dart';
+import '../utils/currency_utils.dart';
 
 class ExpenseSummary extends StatelessWidget {
   final List<ExpenseWithRelations> expenses;
@@ -49,7 +50,7 @@ class ExpenseSummary extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            '${totalAmount.toStringAsFixed(2)} $currencySymbol',
+            '${totalAmount.toStringAsFixed(2)} ${expenses.isNotEmpty ? CurrencyUtils.getDisplaySymbol(expenses.first.currencyCode) : currencySymbol}',
             style: const TextStyle(
               color: Colors.white,
               fontSize: 32,
@@ -69,8 +70,8 @@ class ExpenseSummary extends StatelessWidget {
                 icon: Icons.trending_up,
                 label: 'Moyenne',
                 value: expenses.isEmpty
-                    ? '0.00 $currencySymbol'
-                    : '${(totalAmount / expenses.length).toStringAsFixed(2)} $currencySymbol',
+                    ? '0.00 ${currencySymbol}'
+                    : '${(totalAmount / expenses.length).toStringAsFixed(2)} ${CurrencyUtils.getDisplaySymbol(expenses.first.currencyCode)}',
               ),
             ],
           ),
