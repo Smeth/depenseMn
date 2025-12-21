@@ -14,7 +14,9 @@ class DatabaseService {
 
   Future<Database> get database async {
     if (kIsWeb) {
-      throw UnsupportedError('sqflite does not support web platform. Please use a mobile device or desktop.');
+      throw UnsupportedError(
+        'sqflite does not support web platform. Please use a mobile device or desktop.',
+      );
     }
     if (_database != null) return _database!;
     _database = await _initDB('expenses.db');
@@ -47,7 +49,7 @@ class DatabaseService {
         onUpgrade: _upgradeDB,
         singleInstance: true,
       );
-      
+
       // Ne rien faire ici - l'insertion sera faite lors du premier accès
       return db;
     } catch (e) {
@@ -106,22 +108,24 @@ class DatabaseService {
         FOREIGN KEY (category_id) REFERENCES categories(id)
       )
     ''');
-    
+
     // NE PAS insérer les données par défaut ici - cela bloque le thread principal
     // L'insertion sera faite de manière asynchrone après l'initialisation
   }
-  
+
   Future<void> _insertDefaultDataIfNeeded(Database db) async {
     // Éviter les insertions multiples simultanées
     if (_isInsertingDefaultData) return;
-    
+
     // Vérifier si les données existent déjà
     try {
-      final result = await db.rawQuery('SELECT COUNT(*) as count FROM categories');
+      final result = await db.rawQuery(
+        'SELECT COUNT(*) as count FROM categories',
+      );
       if (result.isEmpty) return;
-      
+
       final categoriesCount = result.first['count'] as int? ?? 0;
-      
+
       if (categoriesCount == 0) {
         _isInsertingDefaultData = true;
         try {
@@ -137,7 +141,7 @@ class DatabaseService {
       // Ignorer l'erreur - les données seront insérées lors du premier accès réel si nécessaire
     }
   }
-  
+
   // Méthode publique pour forcer l'insertion des données par défaut si nécessaire
   // Utile lors du premier accès aux données
   Future<void> ensureDefaultData() async {
@@ -149,7 +153,7 @@ class DatabaseService {
       // Ignorer les erreurs - réessayer plus tard si nécessaire
     }
   }
-  
+
   // Variable statique pour éviter les insertions multiples simultanées
   static bool _isInsertingDefaultData = false;
 
@@ -159,13 +163,43 @@ class DatabaseService {
     await db.transaction((txn) async {
       // Catégories par défaut
       final defaultCategories = [
-        Category(name: 'Nourriture', icon: '🍔', color: '#FF6B6B', isDefault: true),
-        Category(name: 'Transport', icon: '🚗', color: '#4ECDC4', isDefault: true),
-        Category(name: 'Logement', icon: '🏠', color: '#45B7D1', isDefault: true),
-        Category(name: 'Shopping', icon: '🛍️', color: '#FFA07A', isDefault: true),
+        Category(
+          name: 'Nourriture',
+          icon: '🍔',
+          color: '#FF6B6B',
+          isDefault: true,
+        ),
+        Category(
+          name: 'Transport',
+          icon: '🚗',
+          color: '#4ECDC4',
+          isDefault: true,
+        ),
+        Category(
+          name: 'Logement',
+          icon: '🏠',
+          color: '#45B7D1',
+          isDefault: true,
+        ),
+        Category(
+          name: 'Shopping',
+          icon: '🛍️',
+          color: '#FFA07A',
+          isDefault: true,
+        ),
         Category(name: 'Santé', icon: '🏥', color: '#98D8C8', isDefault: true),
-        Category(name: 'Divertissement', icon: '🎬', color: '#F7DC6F', isDefault: true),
-        Category(name: 'Factures', icon: '💳', color: '#BB8FCE', isDefault: true),
+        Category(
+          name: 'Divertissement',
+          icon: '🎬',
+          color: '#F7DC6F',
+          isDefault: true,
+        ),
+        Category(
+          name: 'Factures',
+          icon: '💳',
+          color: '#BB8FCE',
+          isDefault: true,
+        ),
         Category(name: 'Divers', icon: '💰', color: '#85C1E2', isDefault: true),
       ];
 
@@ -176,11 +210,41 @@ class DatabaseService {
       // Comptes par défaut
       final now = DateTime.now().toIso8601String();
       final defaultAccounts = [
-        {'name': 'Cash', 'type': 'Cash', 'color': '#10B981', 'icon': '💵', 'created_at': now},
-        {'name': 'Wave', 'type': 'Mobile Money', 'color': '#6366F1', 'icon': '📱', 'created_at': now},
-        {'name': 'Orange Money', 'type': 'Mobile Money', 'color': '#F97316', 'icon': '📱', 'created_at': now},
-        {'name': 'Carte bancaire', 'type': 'Carte', 'color': '#8B5CF6', 'icon': '💳', 'created_at': now},
-        {'name': 'Compte bancaire', 'type': 'Banque', 'color': '#3B82F6', 'icon': '🏦', 'created_at': now},
+        {
+          'name': 'Cash',
+          'type': 'Cash',
+          'color': '#10B981',
+          'icon': '💵',
+          'created_at': now,
+        },
+        {
+          'name': 'Salaire',
+          'type': 'Mobile Money',
+          'color': '#6366F1',
+          'icon': '📱',
+          'created_at': now,
+        },
+        {
+          'name': 'Mobile Money',
+          'type': 'Mobile Money',
+          'color': '#F97316',
+          'icon': '📱',
+          'created_at': now,
+        },
+        {
+          'name': 'Carte bancaire',
+          'type': 'Carte',
+          'color': '#8B5CF6',
+          'icon': '💳',
+          'created_at': now,
+        },
+        {
+          'name': 'Compte bancaire',
+          'type': 'Banque',
+          'color': '#3B82F6',
+          'icon': '🏦',
+          'created_at': now,
+        },
       ];
 
       for (var account in defaultAccounts) {
@@ -408,8 +472,9 @@ class DatabaseService {
 
   Future<double> getTotalExpenses() async {
     final db = await database;
-    final result = await db.rawQuery('SELECT SUM(amount) as total FROM expenses');
+    final result = await db.rawQuery(
+      'SELECT SUM(amount) as total FROM expenses',
+    );
     return (result.first['total'] as num?)?.toDouble() ?? 0.0;
   }
 }
-

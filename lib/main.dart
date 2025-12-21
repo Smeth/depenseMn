@@ -32,12 +32,14 @@ class _MainAppState extends State<MainApp> {
   ThemeMode _themeMode = ThemeMode.system;
   String _currencySymbol = '€';
   bool _hasExceededBudget = false;
+  late final PageController _pageController;
 
   @override
   void initState() {
     super.initState();
     // Charger les paramètres sans bloquer l'affichage
     Future.microtask(_loadSettings);
+    _pageController = PageController(initialPage: _currentIndex);
   }
 
   Future<void> _loadSettings() async {
@@ -101,6 +103,12 @@ class _MainAppState extends State<MainApp> {
   }
 
   @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Gestion de Dépenses',
@@ -109,8 +117,12 @@ class _MainAppState extends State<MainApp> {
       themeMode: _themeMode,
       debugShowCheckedModeBanner: false,
       home: Scaffold(
-        body: IndexedStack(
-          index: _currentIndex,
+        body: PageView(
+          controller: _pageController,
+          physics: const BouncingScrollPhysics(),
+          onPageChanged: (int page) {
+            setState(() => _currentIndex = page);
+          },
           children: [
             HomeScreen(
               currencySymbol: _currencySymbol,
@@ -120,10 +132,7 @@ class _MainAppState extends State<MainApp> {
                 }
               },
             ),
-            // StatisticsScreen sera créé seulement quand on navigue vers lui
-            _currentIndex == 1
-                ? StatisticsScreen(currencySymbol: _currencySymbol)
-                : const SizedBox.shrink(),
+            StatisticsScreen(currencySymbol: _currencySymbol),
             SettingsScreen(
               currencySymbol: _currencySymbol,
               themeMode: _themeMode,
@@ -138,6 +147,11 @@ class _MainAppState extends State<MainApp> {
             setState(() {
               _currentIndex = index;
             });
+            _pageController.animateToPage(
+              index,
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeInOut,
+            );
           },
           destinations: [
             NavigationDestination(
