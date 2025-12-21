@@ -30,8 +30,8 @@ class _HomeScreenState extends State<HomeScreen> {
   List<ExpenseWithRelations> _expenses = [];
   List<ExpenseWithRelations> _filteredExpenses = [];
   bool _isLoading = true;
-  bool _isSearching = false;
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
   Category? _selectedCategoryFilter;
   Account? _selectedAccountFilter;
   DateTime? _selectedDateFilter;
@@ -74,6 +74,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
+    _searchFocusNode.dispose();
     _budgetPageController?.dispose();
     super.dispose();
   }
@@ -520,38 +521,28 @@ class _HomeScreenState extends State<HomeScreen> {
         _selectedDateFilter != null;
 
     return Scaffold(
+      resizeToAvoidBottomInset: true,
       appBar: AppBar(
-        title: _isSearching
-            ? TextField(
-                controller: _searchController,
-                autofocus: true,
-                style: const TextStyle(color: Colors.white),
-                decoration: const InputDecoration(
-                  hintText: 'Rechercher...',
-                  hintStyle: TextStyle(color: Colors.white70),
-                  border: InputBorder.none,
-                ),
-              )
-            : const Text('Mes Dépenses'),
+        title: const Text('Mes Dépenses'),
         actions: [
-          if (_isSearching)
+          IconButton(
+            icon: const Icon(Icons.search),
+            onPressed: () {
+              // Ouvrir le focus sur la barre de recherche sticky
+              setState(() {});
+              _searchFocusNode.requestFocus();
+            },
+            tooltip: 'Rechercher',
+          ),
+          if (_searchController.text.isNotEmpty)
             IconButton(
               icon: const Icon(Icons.close),
               onPressed: () {
                 setState(() {
-                  _isSearching = false;
                   _searchController.clear();
                   _applyFilters();
                 });
-              },
-            )
-          else
-            IconButton(
-              icon: const Icon(Icons.search),
-              onPressed: () {
-                setState(() {
-                  _isSearching = true;
-                });
+                _searchFocusNode.unfocus();
               },
             ),
           IconButton(
@@ -607,68 +598,128 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             )
-          : Column(
-              children: [
-                ExpenseSummary(
-                  expenses: _filteredExpenses,
-                  currencySymbol: widget.currencySymbol,
+          : RefreshIndicator(
+              onRefresh: _loadExpenses,
+              child: AnimatedPadding(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOut,
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.of(context).viewInsets.bottom,
                 ),
-                if (_budgets.isNotEmpty) _buildBudgetBanner(),
-                if (hasActiveFilters || _searchController.text.isNotEmpty)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    color: AppTheme.backgroundColor,
-                    child: Row(
-                      children: [
-                        const Icon(Icons.info_outline, size: 16),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            '${_filteredExpenses.length} dépense(s) trouvée(s)',
-                            style: const TextStyle(fontSize: 12),
+                child: CustomScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  slivers: [
+                    // Search header (sticky)
+                    SliverPersistentHeader(
+                      pinned: true,
+                      delegate: _SimpleSliverDelegate(
+                        minExtent: 64,
+                        maxExtent: 64,
+                        child: Container(
+                          color: Theme.of(context).scaffoldBackgroundColor,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          child: TextField(
+                            controller: _searchController,
+                            focusNode: _searchFocusNode,
+                            textInputAction: TextInputAction.search,
+                            onChanged: (_) => _applyFilters(),
+                            decoration: InputDecoration(
+                              prefixIcon: const Icon(Icons.search),
+                              hintText: 'Rechercher...',
+                              suffixIcon: _searchController.text.isNotEmpty
+                                  ? IconButton(
+                                      icon: const Icon(Icons.close),
+                                      onPressed: () {
+                                        _searchController.clear();
+                                        _applyFilters();
+                                        _searchFocusNode.unfocus();
+                                        setState(() {});
+                                      },
+                                    )
+                                  : null,
+                            ),
                           ),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                Expanded(
-                  child: _filteredExpenses.isEmpty
-                      ? _buildEmptyState()
-                      : RefreshIndicator(
-                          onRefresh: _loadExpenses,
-                          child: ListView.builder(
-                            itemCount: _filteredExpenses.length,
-                            itemBuilder: (context, index) {
-                              return ExpenseCard(
-                                expenseWithRelations: _filteredExpenses[index],
-                                currencySymbol: widget.currencySymbol,
-                                compact: _compactMode,
-                                onTap: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) => AddExpenseScreen(
-                                        expense:
-                                            _filteredExpenses[index].expense,
-                                        currencySymbol: widget.currencySymbol,
-                                      ),
-                                    ),
-                                  ).then((value) {
-                                    if (value != null) {
-                                      _loadExpenses();
-                                    }
-                                  });
-                                },
-                                onDelete: () => _deleteExpense(index),
-                              );
+
+                    // Summary
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        child: ExpenseSummary(
+                          expenses: _filteredExpenses,
+                          currencySymbol: widget.currencySymbol,
+                        ),
+                      ),
+                    ),
+
+                    if (_budgets.isNotEmpty)
+                      SliverToBoxAdapter(child: _buildBudgetBanner()),
+
+                    if (hasActiveFilters || _searchController.text.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          color: AppTheme.backgroundColor,
+                          child: Row(
+                            children: [
+                              const Icon(Icons.info_outline, size: 16),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  '${_filteredExpenses.length} dépense(s) trouvée(s)',
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                    // List of expenses
+                    if (_filteredExpenses.isEmpty)
+                      SliverFillRemaining(child: _buildEmptyState())
+                    else
+                      SliverList(
+                        delegate: SliverChildBuilderDelegate((context, index) {
+                          return ExpenseCard(
+                            expenseWithRelations: _filteredExpenses[index],
+                            currencySymbol: widget.currencySymbol,
+                            compact: _compactMode,
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => AddExpenseScreen(
+                                    expense: _filteredExpenses[index].expense,
+                                    currencySymbol: widget.currencySymbol,
+                                  ),
+                                ),
+                              ).then((value) {
+                                if (value != null) {
+                                  _loadExpenses();
+                                }
+                              });
                             },
-                          ),
-                        ),
+                            onDelete: () => _deleteExpense(index),
+                          );
+                        }, childCount: _filteredExpenses.length),
+                      ),
+                  ],
                 ),
-              ],
+              ),
             ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
@@ -1047,5 +1098,40 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
     );
+  }
+}
+
+class _SimpleSliverDelegate extends SliverPersistentHeaderDelegate {
+  final double minExtentValue;
+  final double maxExtentValue;
+  final Widget child;
+
+  _SimpleSliverDelegate({
+    required double minExtent,
+    required double maxExtent,
+    required this.child,
+  }) : minExtentValue = minExtent,
+       maxExtentValue = maxExtent;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return SizedBox.expand(child: child);
+  }
+
+  @override
+  double get maxExtent => maxExtentValue;
+
+  @override
+  double get minExtent => minExtentValue;
+
+  @override
+  bool shouldRebuild(covariant _SimpleSliverDelegate oldDelegate) {
+    return oldDelegate.child != child ||
+        oldDelegate.minExtentValue != minExtentValue ||
+        oldDelegate.maxExtentValue != maxExtentValue;
   }
 }

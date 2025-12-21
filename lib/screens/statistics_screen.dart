@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
 import '../models/expense_with_relations.dart';
 import '../models/category.dart';
@@ -81,18 +80,19 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         }
       }
 
+      if (!mounted) return;
       setState(() {
         _expenses = expensesWithRelations;
         _applyTimeFilter();
         _isLoading = false;
       });
     } catch (e) {
-      setState(() {
-        _expenses = [];
-        _isLoading = false;
-      });
-
       if (mounted) {
+        setState(() {
+          _expenses = [];
+          _isLoading = false;
+        });
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Erreur lors du chargement: $e'),
@@ -546,6 +546,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                                       lastDate: DateTime.now(),
                                     );
                                     if (date != null) {
+                                      if (!mounted) return;
                                       setState(() {
                                         _customStartDate = DateTime(
                                           date.year,
@@ -588,6 +589,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                                       lastDate: DateTime.now(),
                                     );
                                     if (date != null) {
+                                      if (!mounted) return;
                                       setState(() {
                                         _customEndDate = DateTime(
                                           date.year,
@@ -743,6 +745,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                           lastDate: DateTime.now(),
                         );
                         if (date != null) {
+                          if (!mounted) return;
                           setState(() {
                             // set to start of selected day
                             _customStartDate = DateTime(
@@ -784,6 +787,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                           lastDate: DateTime.now(),
                         );
                         if (date != null) {
+                          if (!mounted) return;
                           setState(() {
                             // set to end of selected day
                             _customEndDate = DateTime(
